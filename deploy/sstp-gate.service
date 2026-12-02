@@ -1,0 +1,12 @@
+[Unit]
+Description=Generate and push SSTP nodes list to GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/sstp-gate
+EnvironmentFile=-/opt/sstp-gate/entries.conf
+ExecStart=/opt/sstp-gate/sync.sh
+StandardOutput=journal
+StandardError=journal

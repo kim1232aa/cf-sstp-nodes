@@ -1,0 +1,8 @@
+# Comma-separated Cloudflare edge entry endpoints (host:port) rotated across nodes
+ENTRIES=cf.example.com:443,edge.example.com:443
+
+# Optional overrides
+# TCP_TIMEOUT=3.0
+# MAX_WORKERS=40
+# MIN_NODES=10
+# REQUIRE_TCP_CHECK=1
