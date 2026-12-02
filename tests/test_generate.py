@@ -61,6 +61,21 @@ class TestGenerate(unittest.TestCase):
         self.assertEqual(generate.classify_kind("", "vpn99.opengw.net", "Microsoft Corporation", {}), "机房")
         self.assertEqual(generate.classify_kind("", "vpn88.opengw.net", "KDDI", {"mobile": True}), "移动")
 
+    def test_parse_and_filter_entries(self):
+        raw = "saas.sin.fan:443#remark\nskk.moe, saas.sin.fan:443\ncf.tencentapp.cn:443#dead\n"
+        parsed = generate.parse_entries(raw)
+        self.assertEqual(parsed, ["saas.sin.fan:443", "skk.moe:443", "cf.tencentapp.cn:443"])
+
+        def fake_resolve(host: str) -> str:
+            if host == "cf.tencentapp.cn":
+                raise OSError("nxdomain")
+            return "104.16.0.1"
+
+        self.assertEqual(
+            generate.filter_live_entries(parsed, resolver=fake_resolve),
+            ["saas.sin.fan:443", "skk.moe:443"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

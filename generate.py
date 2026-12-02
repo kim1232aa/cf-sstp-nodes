@@ -26,6 +26,17 @@ DEFAULT_IP_API_URL = (
     "http://ip-api.com/batch"
     "?fields=status,message,query,countryCode,isp,org,as,asname,hosting,mobile"
 )
+DEFAULT_ENTRIES = (
+    "saas.sin.fan:443",
+    "cloudflare.182682.xyz:443",
+    "skk.moe:443",
+    "bestcf.030101.xyz:443",
+    "cf.877774.xyz:443",
+    "yg1.ygkkk.dpdns.org:443",
+    "cf.090227.xyz:443",
+    "cf.3666888.xyz:443",
+    "ct.877774.xyz:443",
+)
 
 COUNTRY_PRIORITY = {
     "JP": 0,
@@ -381,12 +392,32 @@ def format_outputs(
 
 
 def parse_entries(raw: str) -> list[str]:
-    entries = []
-    for tok in re.split(r"[\s,]+", raw.strip()):
-        if not tok:
+    entries: list[str] = []
+    seen: set[str] = set()
+    for raw_line in raw.splitlines():
+        head = raw_line.split("#", 1)[0].strip()
+        if not head:
             continue
-        entries.append(tok if ":" in tok else f"{tok}:443")
+        for tok in re.split(r"[\s,]+", head):
+            if not tok:
+                continue
+            item = tok if ":" in tok else f"{tok}:443"
+            if item not in seen:
+                seen.add(item)
+                entries.append(item)
     return entries
+
+
+def filter_live_entries(entries: list[str], resolver=socket.gethostbyname) -> list[str]:
+    live: list[str] = []
+    for entry in entries:
+        host = entry.rsplit(":", 1)[0].strip("[]")
+        try:
+            resolver(host)
+            live.append(entry)
+        except OSError:
+            print(f"[warn] entry failed DNS, skipping: {entry}", file=sys.stderr)
+    return live or entries
 
 
 def main() -> int:
@@ -394,10 +425,8 @@ def main() -> int:
     load_dotenv(base_dir / "entries.conf")
 
     raw_entries = os.environ.get("ENTRIES", "")
-    entries = parse_entries(raw_entries)
-    if not entries:
-        print("[error] ENTRIES is empty; configure .env or env var", file=sys.stderr)
-        return 2
+    entries = parse_entries(raw_entries) if raw_entries.strip() else list(DEFAULT_ENTRIES)
+    entries = filter_live_entries(entries)
 
     timeout = float(os.environ.get("TCP_TIMEOUT", "3.0"))
     max_workers = int(os.environ.get("MAX_WORKERS", "40"))
