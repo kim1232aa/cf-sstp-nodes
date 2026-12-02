@@ -1,0 +1,11 @@
+# Google AI / Gemini / Antigravity (from kui-local-multi-exit)
+DOMAIN-SUFFIX,aistudio.google.com
+DOMAIN-SUFFIX,makersuite.google.com
+DOMAIN-SUFFIX,generativelanguage.googleapis.com
+DOMAIN-SUFFIX,cloudcode-pa.googleapis.com
+DOMAIN-SUFFIX,ai.google.dev
+DOMAIN-SUFFIX,antigravity.google
+DOMAIN-SUFFIX,gemini.google.com
+DOMAIN-SUFFIX,vertexai.googleapis.com
+DOMAIN-SUFFIX,aiplatform.googleapis.com
+DOMAIN-SUFFIX,googleapis.com
