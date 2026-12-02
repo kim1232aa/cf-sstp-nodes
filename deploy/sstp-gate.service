@@ -5,7 +5,9 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+User=root
 WorkingDirectory=/opt/sstp-gate
+Environment=GIT_TERMINAL_PROMPT=0
 EnvironmentFile=-/opt/sstp-gate/entries.conf
 ExecStart=/opt/sstp-gate/sync.sh
 StandardOutput=journal

@@ -2,7 +2,6 @@
 Description=Run sstp-gate node sync every 4 hours
 
 [Timer]
-OnBootSec=2min
 OnCalendar=*-*-* 00/4:15:00
 RandomizedDelaySec=120
 Persistent=true
