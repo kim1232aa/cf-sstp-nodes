@@ -1,31 +1,36 @@
 {
-  "updated_at": "2026-12-03T12:16:47Z",
-  "total": 195,
+  "updated_at": "2026-12-03T14:49:57Z",
+  "total": 42,
   "by_kind": {
-    "住宅": 164,
-    "移动": 1,
-    "机房": 30
+    "住宅": 42
   },
   "by_country": {
-    "JP": 90,
-    "KR": 82,
-    "US": 5,
-    "RU": 5,
-    "VN": 2,
-    "BY": 2,
-    "TH": 1,
+    "JP": 15,
+    "KR": 15,
+    "US": 4,
+    "CA": 2,
     "TW": 1,
-    "AE": 1,
-    "DK": 1,
-    "FR": 1,
+    "BR": 1,
+    "BY": 1,
     "GD": 1,
     "KG": 1,
-    "MY": 1,
     "NL": 1
   },
   "entries": [
     "ct.877774.xyz:443",
     "saas.sin.fan:443",
     "cf.877774.xyz:443"
-  ]
+  ],
+  "tunnel_ms": {
+    "min": 399,
+    "avg": 2187,
+    "max": 2818
+  },
+  "probe": {
+    "probed": 171,
+    "tunnel_ok": 144,
+    "passed": 123,
+    "dropped": 48,
+    "max_tunnel_ms": 3000
+  }
 }
