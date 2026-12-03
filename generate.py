@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Aggregate VPN Gate SSTP nodes from community verified feeds and official CSV,
-probe TCP reachability, enrich ISP/datacenter metadata, and write nodes.txt."""
+"""Aggregate VPN Gate SSTP nodes from community feeds and official CSV,
+verify real SSTP+PAP+HTTPS tunnel reachability and latency, enrich ISP metadata,
+and write curated fast nodes to nodes.txt."""
 
 from __future__ import annotations
 
@@ -13,7 +14,9 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import socket
+import subprocess
 import sys
 import time
 import urllib.error
@@ -266,6 +269,87 @@ def dedupe_by_endpoint(items: list[dict]) -> list[dict]:
     return list(chosen.values())
 
 
+def apply_sstp_probe_results(
+    items: list[dict], results: list[dict], max_tunnel_ms: int
+) -> list[dict]:
+    by_key = {
+        (r.get("host", "").lower(), int(r["port"])): r
+        for r in results
+        if r.get("host") and r.get("port") is not None
+    }
+    passed: list[dict] = []
+    for it in items:
+        r = by_key.get((it["host"].lower(), int(it["port"])))
+        if not r or not r.get("success"):
+            continue
+        tms = r.get("tunnel_ms")
+        if tms is None:
+            continue
+        if max_tunnel_ms > 0 and int(tms) > max_tunnel_ms:
+            continue
+        out = dict(it)
+        out["tunnel_ms"] = int(tms)
+        passed.append(out)
+    return passed
+
+
+def probe_sstp_tunnels(
+    items: list[dict],
+    probe_script: pathlib.Path,
+    timeout_ms: int,
+    max_tunnel_ms: int,
+    concurrency: int = 24,
+    target_host: str = "www.gstatic.com",
+    target_port: int = 443,
+    target_path: str = "/generate_204",
+    node_bin: str | None = None,
+) -> tuple[list[dict], dict]:
+    if not items:
+        return [], {"probed": 0, "passed": 0, "dropped": 0}
+    node = node_bin or os.environ.get("NODE_BIN") or shutil.which("node")
+    if not node:
+        raise RuntimeError("node binary not found; cannot run sstp_probe.mjs")
+    if not probe_script.is_file():
+        raise FileNotFoundError(f"SSTP probe script not found: {probe_script}")
+
+    payload = {
+        "nodes": [
+            {
+                "host": it["host"],
+                "port": int(it["port"]),
+                "ip": it.get("ip") or it["host"],
+                "username": "vpn",
+                "password": "vpn",
+            }
+            for it in items
+        ],
+        "concurrency": concurrency,
+        "timeoutMs": timeout_ms,
+        "targetHost": target_host,
+        "targetPort": target_port,
+        "targetPath": target_path,
+    }
+    proc = subprocess.run(
+        [node, str(probe_script)],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        timeout=max(60, int((len(items) / max(1, concurrency) + 2) * (timeout_ms / 1000.0) + 30)),
+        check=True,
+    )
+    data = json.loads(proc.stdout)
+    results = data.get("results", [])
+    passed = apply_sstp_probe_results(items, results, max_tunnel_ms=max_tunnel_ms)
+    stats = {
+        "probed": len(items),
+        "tunnel_ok": sum(1 for r in results if r.get("success")),
+        "passed": len(passed),
+        "dropped": len(items) - len(passed),
+        "max_tunnel_ms": max_tunnel_ms,
+    }
+    return passed, stats
+
+
 def enrich_ip_info(
     items: list[dict], ip_api_url: str = DEFAULT_IP_API_URL
 ) -> dict[str, dict]:
@@ -324,8 +408,23 @@ def sanitize_label(text: str) -> str:
     return re.sub(r"[#$\r\n]+", "", text).strip()
 
 
+def effective_latency_ms(item: dict) -> int:
+    if item.get("tunnel_ms") is not None:
+        return int(item["tunnel_ms"])
+    if item.get("lat") is not None:
+        return int(item["lat"])
+    if item.get("tcp_ms") is not None:
+        return int(item["tcp_ms"])
+    return 99999
+
+
 def format_outputs(
-    items: list[dict], ip_info: dict[str, dict], entries: list[str]
+    items: list[dict],
+    ip_info: dict[str, dict],
+    entries: list[str],
+    max_per_country: int = 0,
+    max_total_nodes: int = 0,
+    probe_stats: dict | None = None,
 ) -> tuple[list[str], dict]:
     if not entries:
         raise ValueError("entries must not be empty")
@@ -342,17 +441,41 @@ def format_outputs(
         enriched.append({**it, "cc": cc, "kind": kind, "isp_tag": isp_tag})
 
     kind_rank = {"住宅": 0, "移动": 1, "机房": 2}
-    enriched.sort(
-        key=lambda x: (
-            COUNTRY_PRIORITY.get(x["cc"], 99),
-            x["cc"],
-            kind_rank.get(x["kind"], 9),
-            x["isp_tag"].lower(),
-            x["lat"] if x["lat"] is not None else (x["tcp_ms"] or 99999),
-            x["host"],
-            x["port"],
-        )
+    sort_key = lambda x: (
+        COUNTRY_PRIORITY.get(x["cc"], 99),
+        x["cc"],
+        kind_rank.get(x["kind"], 9),
+        effective_latency_ms(x),
+        x["isp_tag"].lower(),
+        x["host"],
+        x["port"],
     )
+    enriched.sort(key=sort_key)
+
+    if max_per_country > 0 or max_total_nodes > 0:
+        by_cc: dict[str, list[dict]] = collections.defaultdict(list)
+        for node in enriched:
+            bucket = by_cc[node["cc"]]
+            if max_per_country <= 0 or len(bucket) < max_per_country:
+                bucket.append(node)
+        cc_order = sorted(by_cc.keys(), key=lambda c: (COUNTRY_PRIORITY.get(c, 99), c))
+        if max_total_nodes > 0 and sum(len(v) for v in by_cc.values()) > max_total_nodes:
+            selected: list[dict] = []
+            round_idx = 0
+            while len(selected) < max_total_nodes:
+                progressed = False
+                for cc in cc_order:
+                    if round_idx < len(by_cc[cc]):
+                        selected.append(by_cc[cc][round_idx])
+                        progressed = True
+                        if len(selected) >= max_total_nodes:
+                            break
+                if not progressed:
+                    break
+                round_idx += 1
+            enriched = sorted(selected, key=sort_key)
+        else:
+            enriched = [n for cc in cc_order for n in by_cc[cc]]
 
     seq_counter: collections.Counter[tuple[str, str, str]] = collections.Counter()
     by_country: collections.Counter[str] = collections.Counter()
@@ -370,13 +493,22 @@ def format_outputs(
         entry = entries[idx % len(entries)]
         lines.append(f"{entry}#{name}$sstp://vpn:vpn@{node['host']}:{node['port']}")
 
-    summary = {
+    tunnel_times = [int(n["tunnel_ms"]) for n in enriched if n.get("tunnel_ms") is not None]
+    summary: dict = {
         "updated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "total": len(lines),
         "by_kind": dict(by_kind),
         "by_country": dict(by_country.most_common()),
         "entries": entries,
     }
+    if tunnel_times:
+        summary["tunnel_ms"] = {
+            "min": min(tunnel_times),
+            "avg": round(sum(tunnel_times) / len(tunnel_times)),
+            "max": max(tunnel_times),
+        }
+    if probe_stats:
+        summary["probe"] = probe_stats
     return lines, summary
 
 
@@ -399,10 +531,19 @@ def main() -> int:
         print("[error] ENTRIES is empty; configure .env or env var", file=sys.stderr)
         return 2
 
-    timeout = float(os.environ.get("TCP_TIMEOUT", "3.0"))
+    timeout = float(os.environ.get("TCP_TIMEOUT", "2.5"))
     max_workers = int(os.environ.get("MAX_WORKERS", "40"))
-    min_nodes = int(os.environ.get("MIN_NODES", "10"))
+    min_nodes = int(os.environ.get("MIN_NODES", "5"))
     check_tcp = os.environ.get("REQUIRE_TCP_CHECK", "1") != "0"
+    check_sstp = os.environ.get("REQUIRE_SSTP_CHECK", "1") != "0"
+    sstp_timeout_ms = int(os.environ.get("SSTP_TIMEOUT_MS", "3500"))
+    max_tunnel_ms = int(os.environ.get("MAX_TUNNEL_MS", "3000"))
+    sstp_concurrency = int(os.environ.get("SSTP_CONCURRENCY", "24"))
+    sstp_target_host = os.environ.get("SSTP_TARGET_HOST", "www.gstatic.com")
+    sstp_target_port = int(os.environ.get("SSTP_TARGET_PORT", "443"))
+    sstp_target_path = os.environ.get("SSTP_TARGET_PATH", "/generate_204")
+    max_per_country = int(os.environ.get("MAX_PER_COUNTRY", "15"))
+    max_total_nodes = int(os.environ.get("MAX_TOTAL_NODES", "50"))
 
     source_lists: list[list[dict]] = []
     for label, fn in (
@@ -424,15 +565,42 @@ def main() -> int:
     candidates = merge_candidates(source_lists)
     alive = resolve_and_probe(candidates, timeout=timeout, max_workers=max_workers, check_tcp=check_tcp)
     deduped = dedupe_by_endpoint(alive)
+
+    probe_stats: dict | None = None
+    if check_sstp:
+        deduped, probe_stats = probe_sstp_tunnels(
+            deduped,
+            probe_script=base_dir / "sstp_probe.mjs",
+            timeout_ms=sstp_timeout_ms,
+            max_tunnel_ms=max_tunnel_ms,
+            concurrency=sstp_concurrency,
+            target_host=sstp_target_host,
+            target_port=sstp_target_port,
+            target_path=sstp_target_path,
+        )
+        print(
+            f"[info] sstp_probe: {probe_stats['probed']} probed, "
+            f"{probe_stats['tunnel_ok']} tunnel_ok, "
+            f"{probe_stats['passed']} <= {max_tunnel_ms}ms",
+            file=sys.stderr,
+        )
+
     if len(deduped) < min_nodes:
         print(
-            f"[error] only {len(deduped)} alive nodes (< MIN_NODES={min_nodes}); aborting write",
+            f"[error] only {len(deduped)} curated nodes (< MIN_NODES={min_nodes}); aborting write",
             file=sys.stderr,
         )
         return 1
 
     ip_info = enrich_ip_info(deduped, os.environ.get("IP_API_URL", DEFAULT_IP_API_URL))
-    lines, summary = format_outputs(deduped, ip_info, entries)
+    lines, summary = format_outputs(
+        deduped,
+        ip_info,
+        entries,
+        max_per_country=max_per_country,
+        max_total_nodes=max_total_nodes,
+        probe_stats=probe_stats,
+    )
 
     out_path = pathlib.Path(os.environ.get("OUTPUT_FILE", base_dir / "nodes.txt"))
     tmp_out = out_path.with_suffix(".txt.tmp")

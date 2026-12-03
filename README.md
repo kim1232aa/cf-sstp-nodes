@@ -1,6 +1,6 @@
 # cf-sstp-nodes
 
-Aggregates public VPN Gate SSTP relay nodes from multiple feeds (`playwjj`, `jerylihub`, and the official VPN Gate CSV API), probes DNS and TCP reachability, enriches ISP/datacenter labels, and exports `nodes.txt` for EdgeTunnel custom preferred subscriptions.
+Aggregates public VPN Gate SSTP relay nodes from multiple feeds (`playwjj`, `jerylihub`, and the official VPN Gate CSV API), probes real end-to-end SSTP + PAP + IPCP + HTTPS reachability and latency via `sstp_probe.mjs`, filters out slow/incompatible relays (`MAX_TUNNEL_MS=3000` by default, capped per country with residential priority), enriches ISP/datacenter labels, and exports `nodes.txt` for EdgeTunnel custom preferred subscriptions.
 
 ## Output Format
 
@@ -33,7 +33,7 @@ No `#` comment header lines are included in `nodes.txt` so subscription parsers 
    ./sync.sh
    ```
 
-3. Optional systemd timer (runs every 4 hours):
+3. Optional systemd timer (runs every 1 hour):
 
    ```sh
    sudo cp deploy/sstp-gate.service deploy/sstp-gate.timer /etc/systemd/system/
