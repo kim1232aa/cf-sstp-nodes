@@ -1,15 +1,16 @@
 {
-  "updated_at": "2026-12-04T11:17:48Z",
-  "total": 42,
+  "updated_at": "2026-12-04T12:16:22Z",
+  "total": 44,
   "by_kind": {
-    "住宅": 41,
+    "住宅": 43,
     "机房": 1
   },
   "by_country": {
     "JP": 15,
     "KR": 15,
-    "RU": 7,
+    "RU": 8,
     "US": 3,
+    "CA": 1,
     "FR": 1,
     "SA": 1
   },
@@ -20,14 +21,14 @@
   ],
   "tunnel_ms": {
     "min": 585,
-    "avg": 2279,
+    "avg": 2262,
     "max": 2744
   },
   "probe": {
-    "probed": 200,
-    "tunnel_ok": 168,
+    "probed": 196,
+    "tunnel_ok": 161,
     "passed": 148,
-    "dropped": 52,
+    "dropped": 48,
     "max_tunnel_ms": 3000
   }
 }
