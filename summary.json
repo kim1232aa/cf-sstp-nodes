@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-05T00:17:48Z",
+  "updated_at": "2026-12-05T01:17:20Z",
   "total": 35,
   "by_kind": {
     "住宅": 35
@@ -18,15 +18,15 @@
     "cf.877774.xyz:443"
   ],
   "tunnel_ms": {
-    "min": 526,
-    "avg": 2332,
-    "max": 2688
+    "min": 468,
+    "avg": 2288,
+    "max": 2652
   },
   "probe": {
-    "probed": 110,
-    "tunnel_ok": 84,
-    "passed": 75,
-    "dropped": 35,
+    "probed": 111,
+    "tunnel_ok": 92,
+    "passed": 77,
+    "dropped": 34,
     "max_tunnel_ms": 3000
   }
 }
