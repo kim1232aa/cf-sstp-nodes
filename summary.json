@@ -1,20 +1,20 @@
 {
-  "updated_at": "2026-12-05T03:17:06Z",
-  "total": 40,
+  "updated_at": "2026-12-05T04:16:45Z",
+  "total": 39,
   "by_kind": {
-    "住宅": 40
+    "住宅": 39
   },
   "by_country": {
     "JP": 15,
     "KR": 15,
-    "US": 2,
     "RU": 2,
+    "US": 1,
     "CA": 1,
     "GD": 1,
     "HU": 1,
     "KG": 1,
     "NO": 1,
-    "PL": 1
+    "UA": 1
   },
   "entries": [
     "ct.877774.xyz:443",
@@ -22,15 +22,15 @@
     "cf.877774.xyz:443"
   ],
   "tunnel_ms": {
-    "min": 638,
-    "avg": 2256,
-    "max": 2698
+    "min": 631,
+    "avg": 2267,
+    "max": 2696
   },
   "probe": {
-    "probed": 167,
-    "tunnel_ok": 145,
-    "passed": 121,
-    "dropped": 46,
+    "probed": 166,
+    "tunnel_ok": 143,
+    "passed": 118,
+    "dropped": 48,
     "max_tunnel_ms": 3000
   }
 }
