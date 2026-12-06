@@ -1,19 +1,18 @@
 {
-  "updated_at": "2026-12-06T05:18:48Z",
+  "updated_at": "2026-12-06T06:17:57Z",
   "total": 45,
   "by_kind": {
-    "住宅": 35,
-    "移动": 1,
-    "机房": 9
+    "住宅": 37,
+    "机房": 7,
+    "移动": 1
   },
   "by_country": {
-    "JP": 26,
+    "JP": 27,
     "KR": 10,
     "US": 3,
     "RU": 3,
-    "MX": 1,
-    "FR": 1,
-    "VN": 1
+    "GB": 1,
+    "FR": 1
   },
   "entries": [
     "ct.877774.xyz:443",
@@ -21,14 +20,14 @@
     "cf.877774.xyz:443"
   ],
   "tunnel_ms": {
-    "min": 1082,
-    "avg": 6509,
-    "max": 8978
+    "min": 1750,
+    "avg": 6476,
+    "max": 7410
   },
   "page_ms": {
-    "min": 471,
-    "avg": 2989,
-    "max": 3565
+    "min": 843,
+    "avg": 3023,
+    "max": 3564
   },
   "country_reservations": {
     "JP": 10,
@@ -37,17 +36,17 @@
   },
   "country_shortfall": {},
   "probe": {
-    "probed": 212,
-    "tunnel_ok": 168,
-    "passed": 168,
-    "dropped": 44,
+    "probed": 209,
+    "tunnel_ok": 166,
+    "passed": 166,
+    "dropped": 43,
     "max_tunnel_ms": 0,
     "max_page_ms": 0,
     "failed_by_stage": {
-      "page": 29,
-      "google": 5,
-      "cloudflare": 2,
-      "sstp": 8
+      "sstp": 8,
+      "page": 26,
+      "google": 7,
+      "cloudflare": 2
     }
   }
 }
