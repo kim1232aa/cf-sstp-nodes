@@ -1,15 +1,14 @@
 {
-  "updated_at": "2026-12-25T21:18:04Z",
+  "updated_at": "2026-12-25T22:18:10Z",
   "total": 45,
   "by_kind": {
-    "住宅": 39,
-    "机房": 6
+    "住宅": 35,
+    "机房": 10
   },
   "by_country": {
-    "KR": 24,
-    "JP": 16,
+    "JP": 24,
+    "KR": 17,
     "US": 3,
-    "PL": 1,
     "RU": 1
   },
   "entries": [
@@ -18,24 +17,24 @@
     "cf.877774.xyz:443"
   ],
   "tunnel_ms": {
-    "min": 1912,
-    "avg": 9552,
-    "max": 11291
+    "min": 1373,
+    "avg": 9433,
+    "max": 10994
   },
   "ai_studio_ms": {
-    "min": 881,
-    "avg": 3847,
-    "max": 4853
+    "min": 588,
+    "avg": 3736,
+    "max": 4385
   },
   "page_ms": {
-    "min": 567,
-    "avg": 3243,
-    "max": 4186
+    "min": 453,
+    "avg": 3274,
+    "max": 4241
   },
   "combined_page_ms": {
-    "min": 1448,
-    "avg": 7090,
-    "max": 8311
+    "min": 1041,
+    "avg": 7010,
+    "max": 8003
   },
   "country_reservations": {
     "JP": 10,
@@ -44,17 +43,17 @@
   },
   "country_shortfall": {},
   "probe": {
-    "probed": 129,
-    "tunnel_ok": 74,
-    "passed": 74,
-    "dropped": 55,
+    "probed": 134,
+    "tunnel_ok": 98,
+    "passed": 98,
+    "dropped": 36,
     "max_tunnel_ms": 0,
     "max_page_ms": 0,
     "failed_by_stage": {
-      "ai_studio": 6,
-      "page": 19,
-      "cloudflare": 28,
-      "sstp": 2
+      "page": 20,
+      "ai_studio": 10,
+      "cloudflare": 2,
+      "sstp": 4
     }
   }
 }
